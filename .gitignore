@@ -1,0 +1,29 @@
+# Node
+frontend/node_modules/
+frontend/dist/
+
+# Java
+backend/target/
+backend/.idea/
+*.class
+*.jar
+
+# Fabric wallet
+backend/wallet/
+
+# Chaincode vendor
+chaincode/vendor/
+chaincode/campus-skill.tar.gz
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Env
+.env
+.env.local
