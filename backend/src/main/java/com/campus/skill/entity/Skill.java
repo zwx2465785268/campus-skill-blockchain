@@ -21,11 +21,25 @@ public class Skill {
 
     private String certificateUrl;
 
+    private String imageUrl;
+
     private String status;
 
     private String teacherId;
 
     private String rejectReason;
+
+    @JSONField(format = "yyyy-MM-dd HH:mm:ss")
+    private LocalDateTime teacherVerifyDate;
+
+    private String schoolReviewerId;
+
+    private String schoolRejectReason;
+
+    @JSONField(format = "yyyy-MM-dd HH:mm:ss")
+    private LocalDateTime schoolVerifyDate;
+
+    private String txId;
 
     @JSONField(format = "yyyy-MM-dd HH:mm:ss")
     @TableField(fill = FieldFill.INSERT)

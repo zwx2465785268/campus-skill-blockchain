@@ -12,11 +12,13 @@ CREATE TABLE `user` (
     `username` VARCHAR(50) NOT NULL COMMENT '登录用户名',
     `password` VARCHAR(255) NOT NULL COMMENT '密码（加密存储）',
     `role` VARCHAR(20) NOT NULL COMMENT '用户角色（学生/老师/企业/管理员）',
+    `teacher_id` VARCHAR(64) DEFAULT NULL COMMENT '所属教师ID（仅学生角色使用）',
     `create_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     `update_time` DATETIME DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
     `deleted` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '逻辑删除',
     PRIMARY KEY (`user_id`),
-    UNIQUE KEY `uk_username` (`username`)
+    UNIQUE KEY `uk_username` (`username`),
+    KEY `idx_teacher_id` (`teacher_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户表';
 
 CREATE TABLE `skill` (
@@ -25,17 +27,24 @@ CREATE TABLE `skill` (
     `skill_name` VARCHAR(100) NOT NULL COMMENT '技能名称',
     `description` TEXT COMMENT '技能描述',
     `certificate_url` VARCHAR(500) COMMENT '证书链接',
-    `status` VARCHAR(20) NOT NULL DEFAULT '待审核' COMMENT '审核状态（待审核/已审核/拒绝）',
+    `image_url` VARCHAR(500) COMMENT '上传的证书图片路径',
+    `status` VARCHAR(20) NOT NULL DEFAULT '待审核' COMMENT '审核状态（待审核/教师已通过/已审核/拒绝/校级拒绝）',
     `teacher_id` VARCHAR(64) COMMENT '审核教师ID',
-    `reject_reason` VARCHAR(500) COMMENT '拒绝原因',
+    `reject_reason` VARCHAR(500) COMMENT '教师拒绝原因',
+    `teacher_verify_date` DATETIME COMMENT '教师审核时间',
+    `school_reviewer_id` VARCHAR(64) COMMENT '校级审核人ID',
+    `school_reject_reason` VARCHAR(500) COMMENT '校级拒绝原因',
+    `school_verify_date` DATETIME COMMENT '校级审核时间',
+    `tx_id` VARCHAR(100) COMMENT '链上交易ID',
     `submission_date` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '提交时间',
-    `verify_date` DATETIME COMMENT '审核时间',
+    `verify_date` DATETIME COMMENT '最终审核时间',
     `create_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     `update_time` DATETIME DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
     `deleted` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '逻辑删除',
     PRIMARY KEY (`skill_id`),
     KEY `idx_user_id` (`user_id`),
-    KEY `idx_status` (`status`)
+    KEY `idx_status` (`status`),
+    KEY `idx_teacher_id` (`teacher_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='技能表';
 
 CREATE TABLE `job_record` (

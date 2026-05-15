@@ -1,245 +1,232 @@
 # 基于区块链的校园技能认证与兼职可信平台
 
-[![Vue 3](https://img.shields.io/badge/Vue-3.4-4FC08D?logo=vuedotjs)](https://vuejs.org/)
-[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.2-6DB33F?logo=springboot)](https://spring.io/projects/spring-boot)
-[![Hyperledger Fabric](https://img.shields.io/badge/Fabric-2.5-0033A0?logo=hyperledger)](https://hyperledger-fabric.readthedocs.io/)
-[![JDK](https://img.shields.io/badge/JDK-17-ED8B00?logo=openjdk)](https://openjdk.org/)
-[![Go](https://img.shields.io/badge/Go-1.21-00ADD8?logo=go)](https://go.dev/)
+本项目是一个基于 **Vue 3 + Spring Boot + MySQL + Hyperledger Fabric** 的校园技能认证与兼职可信平台。系统面向学生、教师、校级审核员、企业和管理员，围绕“技能认证、兼职评价、信用评分、链上存证”构建完整业务闭环。
 
-基于 **Hyperledger Fabric** 区块链的校园技能认证与兼职可信平台，实现学生技能、兼职记录链上存证，确保数据**不可篡改、可追溯、可验证**。
+## 项目目标
 
-## 项目简介
+传统校园技能认证和兼职履历存在信息分散、审核链路不透明、记录容易被篡改、企业难以判断学生真实能力等问题。本系统通过联盟链保存关键业务记录，使学生技能、审核过程、兼职评价和信用分具备可追溯、可验证、不可篡改的特点。
 
-本平台面向高校学生，解决传统校园技能认证和兼职管理中数据造假、信息孤岛、信任缺失等问题：
+## 技术栈
 
-- **学生** 提交技能认证，积累链上信用，查看兼职评价与信用分趋势
-- **教师/学校** 审核技能证书，查询学生完整履历
-- **企业** 发布兼职、查看学生链上信用、完成兼职评价上链
-- **管理员** 全平台数据审计与用户管理
+| 模块 | 技术 |
+| --- | --- |
+| 前端 | Vue 3、Vue Router、Vuex、Element Plus、ECharts、Axios |
+| 后端 | Spring Boot 3、Spring Security、JWT、MyBatis-Plus、Fabric Gateway Java |
+| 数据库 | MySQL |
+| 区块链 | Hyperledger Fabric 2.x、Go Chaincode |
+| 部署 | Ubuntu、Docker Compose、Fabric peer/orderer/ca |
 
-所有关键数据（技能、兼职、信用分）通过 **Fabric 智能合约** 上链存证，杜绝篡改。
+## 系统架构
 
-## 技术架构
-
-```
-┌─────────────────────────────────────────────────┐
-│                   Vue 3 前端                      │
-│           Element Plus + ECharts                 │
-└──────────────────────┬──────────────────────────┘
-                       │ HTTP / JWT
-┌──────────────────────▼──────────────────────────┐
-│              Spring Boot 3 后端                   │
-│       MyBatis-Plus + Spring Security            │
-│              Fabric Gateway SDK                  │
-└──────────────────────┬──────────────────────────┘
-                       │ gRPC
-┌──────────────────────▼──────────────────────────┐
-│          Hyperledger Fabric 区块链网络            │
-│            Chaincode (Go 语言)                    │
-│         Peer + Orderer + CA 节点                 │
-└─────────────────────────────────────────────────┘
+```text
+Vue 3 前端
+  |
+  | HTTP / JWT
+  v
+Spring Boot 后端
+  |
+  | MyBatis-Plus
+  v
+MySQL 数据库
+  |
+  | Fabric Gateway SDK
+  v
+Hyperledger Fabric 网络
+  |
+  v
+Go 链码 campus-skill
 ```
 
-| 层级 | 技术栈 |
-|------|--------|
-| 前端 | Vue 3 + Vuex + Vue Router + Element Plus + ECharts + Axios |
-| 后端 | Spring Boot 3.2 + Spring Security + JWT + MyBatis-Plus + Fabric Gateway SDK |
-| 链码 | Go 1.21 + fabric-contract-api-go |
-| 数据库 | MySQL 8.0 |
-| 区块链 | Hyperledger Fabric 2.5+ (Docker Compose 部署) |
+## 核心角色
 
-## 功能模块
+- 学生：注册登录、提交技能认证、查看审核状态、查看兼职记录和信用分。
+- 教师：审核学生提交的技能认证。
+- 校级审核员：对教师通过的技能进行二次审核。
+- 企业：发布兼职记录、查看学生信用、完成兼职评价。
+- 管理员：用户管理、教师分配、数据统计和平台审计。
 
-### 学生端
-- 注册 / 登录
-- 提交技能认证（名称、描述、证书链接）
-- 查看技能状态与链上追溯记录
-- 查看兼职记录与企业评价
-- 信用分展示（仪表盘 + 明细 + 雷达图 + 趋势图）
+## 核心功能
 
-### 教师端
-- 审核学生提交的技能认证
-- 查询学生信用与链上技能记录
+### 1. 用户认证与权限控制
 
-### 企业端
-- 发布兼职岗位
-- 查看学生信用分
-- 完成兼职后评价学生并上链
+后端使用 JWT 进行登录认证，Spring Security 根据角色控制接口访问权限。前端根据登录角色跳转到对应工作台。
 
-### 管理员端
-- 用户管理（所有角色）
-- 平台数据统计面板
-- 全局数据审计
+### 2. 技能认证上链
 
-## 快速开始
+学生提交技能信息后，系统将技能记录保存到 MySQL，并调用 Fabric 链码 `CreateSkill` 完成链上存证。教师审核和校级审核分别调用链码 `VerifySkill`，记录审核状态和交易 ID。
 
-> **Windows 用户**：可在 Mock 模式下运行前后端（不依赖 Fabric/Docker）。  
-> **完整部署**：需要在 Linux (Ubuntu) 上使用 Docker 启动 Fabric 网络。
+### 3. 兼职评价与信用分
 
-### 环境要求
+企业为学生创建兼职记录，学生完成后由企业评分和评价。系统根据评价分更新学生信用分，并调用链码 `EvaluateUser` 将评价和信用变化写入链上状态。
 
-| 组件 | 版本 |
-|------|------|
-| JDK | 17+ |
-| Maven | 3.8+ |
-| Node.js | 18+ |
-| MySQL | 8.0+ |
-| Go | 1.21+（链码编译） |
-| Docker + Docker Compose | Fabric 网络部署 |
+### 4. 链上实时日志
 
-### 1. 克隆项目
+链码源码中已加入业务日志，前端触发上链操作后，可以在 Ubuntu 中通过 Docker 查看链码容器日志，例如：
 
 ```bash
-git clone https://github.com/zwx2465785268/campus-skill-blockchain.git
-cd campus-skill-blockchain
+docker logs -f $(docker ps --format "{{.Names}}" | grep campus-skill | head -n 1)
 ```
 
-### 2. 初始化数据库
+日志示例：
 
-创建 MySQL 数据库并执行初始化脚本：
-
-```bash
-mysql -u root -p -e "CREATE DATABASE IF NOT EXISTS campus_skill DEFAULT CHARSET utf8mb4;"
-mysql -u root -p campus_skill < backend/src/main/resources/sql/init.sql
-```
-
-### 3. 启动后端
-
-```bash
-cd backend
-mvn spring-boot:run
-```
-
-后端默认运行在 `http://localhost:8080`，Mock 模式下无需 Fabric 网络即可运行。
-
-### 4. 启动前端
-
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
-前端运行在 `http://localhost:3000`，自动代理 `/api` 到后端。
-
-### 5. 部署 Fabric 网络（可选，完整模式）
-
-在 Ubuntu 虚拟机中：
-
-```bash
-cd deploy
-./fabric-network.sh start       # 启动 Fabric 网络
-./register-wallet.sh            # 注册钱包用户
-cd ../chaincode
-go mod vendor
-# 按项目文档部署链码到 Fabric 网络
+```text
+[CHAINCODE] CreateSkill request skillId=... userId=... skillName=...
+[CHAINCODE] VerifySkill success skillId=... status=已审核 txId=...
+[CHAINCODE] EvaluateUser success jobId=... userId=... newCredit=...
 ```
 
 ## 项目结构
 
-```
-campus-skill-blockchain/
-├── frontend/                     # Vue 3 前端
-│   ├── src/
-│   │   ├── api/index.js          # API 接口封装
-│   │   ├── router/index.js       # 路由配置
-│   │   ├── store/index.js        # Vuex 状态管理
-│   │   ├── utils/request.js      # Axios 封装
-│   │   └── views/                # 页面组件
-│   │       ├── StudentHome.vue   # 学生主页（信用分+图表）
-│   │       ├── SkillSubmit.vue   # 技能提交
-│   │       ├── CompanyDashboard.vue
-│   │       ├── TeacherDashboard.vue
-│   │       ├── AdminDashboard.vue
-│   │       ├── Login.vue
-│   │       └── Register.vue
-│   ├── index.html
-│   ├── vite.config.js
-│   └── package.json
-│
-├── backend/                      # Spring Boot 后端
-│   ├── src/main/java/com/campus/skill/
-│   │   ├── controller/           # 接口控制器
-│   │   │   ├── UserController.java
-│   │   │   ├── SkillController.java
-│   │   │   ├── JobController.java
-│   │   │   ├── CreditController.java
-│   │   │   └── AdminController.java
-│   │   ├── service/              # 业务服务层
-│   │   │   ├── impl/
-│   │   │   │   ├── MockFabricService.java    # Mock 模式实现
-│   │   │   │   └── FabricGatewayClient.java  # 真实 Fabric 调用
-│   │   ├── config/               # 配置（Security、JWT、Fabric）
-│   │   ├── entity/               # 数据库实体
-│   │   ├── dto/                  # 请求/响应对象
-│   │   └── util/                 # 工具类
-│   ├── src/main/resources/
-│   │   ├── application.yml       # 应用配置
-│   │   ├── fabric/connection-profile.json
-│   │   └── sql/init.sql          # 数据库初始化脚本
-│   └── pom.xml
-│
-├── chaincode/                    # Fabric 链码 (Go)
-│   ├── skillContract.go          # 智能合约
-│   ├── go.mod
-│   └── go.sum
-│
-├── deploy/                       # Fabric 网络部署
-│   ├── docker-compose.yaml       # 容器编排
-│   ├── configtx.yaml             # 通道/组织配置
-│   ├── crypto-config.yaml        # 加密材料配置
-│   ├── fabric-network.sh         # 网络启动脚本
-│   ├── register-wallet.sh        # 钱包注册脚本
-│   ├── config/                   # 节点配置文件
-│   ├── organizations/            # 组织证书材料
-│   └── wallet/                   # Fabric 钱包
-│
-├── campus_skill_blockchain_doc.md # 需求文档
-├── 使用说明文档.md                # 使用说明
-├── 项目讲解文档.md                # 项目讲解
-└── README.md
+```text
+experience/
+├── backend/                 # Spring Boot 后端
+│   ├── src/main/java/       # 控制器、服务、实体、配置
+│   └── src/main/resources/  # application.yml、SQL、Fabric 连接配置
+├── frontend/                # Vue 3 前端
+│   ├── src/api/             # Axios 接口封装
+│   ├── src/router/          # 前端路由和角色限制
+│   ├── src/store/           # Vuex 登录状态
+│   └── src/views/           # 登录、学生、教师、企业、管理员页面
+├── chaincode/               # Go 语言 Fabric 链码
+│   └── skillContract.go
+├── deploy/                  # Fabric 网络部署脚本和配置
+│   ├── docker-compose.yaml
+│   ├── fabric-network.sh
+│   └── register-wallet.sh
+├── README.md
+├── 使用说明文档.md
+└── 项目讲解文档.md
 ```
 
-## 链码核心函数
+## 快速启动
 
-| 函数 | 描述 |
-|------|------|
-| `CreateSkill(userID, skillInfo)` | 创建学生技能记录（上链） |
-| `VerifySkill(skillID, teacherID)` | 教师审核技能（上链） |
-| `AddJobRecord(userID, jobInfo)` | 新增兼职记录（上链） |
-| `EvaluateUser(userID, score)` | 企业评价学生（上链） |
-| `QueryUserCredit(userID)` | 查询学生信用分 |
-| `QuerySkillHistory(skillID)` | 查询技能历史追溯 |
+### 1. 启动 Ubuntu Fabric 网络
 
-## API 接口
+```bash
+cd ~/campus/deploy
+docker compose up -d
+```
 
-| 接口 | 方法 | 描述 | 角色 |
-|------|------|------|------|
-| `/api/user/login` | POST | 用户登录 | 所有 |
-| `/api/user/register` | POST | 用户注册 | 所有 |
-| `/api/skill/submit` | POST | 提交技能认证 | 学生 |
-| `/api/skill/verify` | POST | 审核技能 | 教师 |
-| `/api/job/add` | POST | 发布兼职 | 企业 |
-| `/api/job/evaluate` | POST | 评价学生 | 企业 |
-| `/api/credit/query` | GET | 查询信用分 | 学生/企业 |
-| `/api/credit/detail` | GET | 信用分明细 | 学生 |
-| `/api/admin/stats` | GET | 数据统计 | 管理员 |
+如果已经把 Fabric 环境变量写入 `~/.bashrc`，可以直接验证链码：
 
-## 运行模式
+```bash
+peer chaincode query -o localhost:7050 -C mychannel -n campus-skill -c '{"function":"QueryUserCredit","Args":["test"]}'
+```
 
-在 `application.yml` 中配置：
+### 2. 启动后端
+
+在 Windows 项目目录：
+
+```bash
+cd C:\Users\24657\Desktop\experience\backend
+mvn spring-boot:run
+```
+
+后端默认端口：
+
+```text
+http://localhost:8080
+```
+
+### 3. 启动前端
+
+```bash
+cd C:\Users\24657\Desktop\experience\frontend
+npm install
+npm run dev
+```
+
+前端默认端口：
+
+```text
+http://localhost:3000
+```
+
+## 默认配置
+
+后端配置文件：
+
+```text
+backend/src/main/resources/application.yml
+```
+
+默认数据库：
+
+```yaml
+spring:
+  datasource:
+    url: jdbc:mysql://localhost:3306/campus_skill
+    username: root
+    password: 123456
+```
+
+默认 Fabric 配置：
 
 ```yaml
 fabric:
-  mock: true   # true = Mock 模式（不连真实区块链）
-               # false = 真实 Fabric 模式
+  enabled: true
+  channel-name: mychannel
+  chaincode-name: campus-skill
 ```
 
-- **Mock 模式**：无需 Docker/Fabric 网络，直接启动前后端即可体验完整功能
-- **真实模式**：需要在 Ubuntu 虚拟机中启动 Fabric 网络，后端通过 Gateway SDK 调用链码
+## 常用账号
 
-## 相关文档
+项目初始化和运行过程中可使用以下角色账号，密码通常为：
 
-- [开发需求文档](campus_skill_blockchain_doc.md)
-- [使用说明文档](使用说明文档.md)
-- [项目讲解文档](项目讲解文档.md)
+```text
+123456
+```
+
+| 角色 | 用户名 |
+| --- | --- |
+| 管理员 | admin |
+| 教师 | teacher1 |
+| 学生 | student1 |
+| 企业 | company1 |
+| 校级审核员 | reviewer1 |
+
+如果数据库中缺少测试账号，可以通过管理员后台新增，或执行初始化 SQL。
+
+## 关键链码函数
+
+| 函数 | 作用 |
+| --- | --- |
+| CreateSkill | 学生提交技能认证并上链 |
+| VerifySkill | 教师或校级审核员审核技能 |
+| AddJobRecord | 企业添加兼职记录 |
+| EvaluateUser | 企业评价学生并更新信用分 |
+| QueryUserCredit | 查询学生链上信用分 |
+| GetSkillHistory | 查询技能记录历史 |
+
+## 常用验证命令
+
+查询当前链码定义：
+
+```bash
+peer lifecycle chaincode querycommitted -C mychannel -n campus-skill
+```
+
+查询 peer 已安装链码包：
+
+```bash
+peer lifecycle chaincode queryinstalled
+```
+
+查询信用分：
+
+```bash
+peer chaincode query -o localhost:7050 -C mychannel -n campus-skill -c '{"function":"QueryUserCredit","Args":["test"]}'
+```
+
+查看链码日志：
+
+```bash
+docker logs -f $(docker ps --format "{{.Names}}" | grep campus-skill | head -n 1)
+```
+
+查看 peer 日志：
+
+```bash
+docker logs -f peer0.org1.example.com
+```
+

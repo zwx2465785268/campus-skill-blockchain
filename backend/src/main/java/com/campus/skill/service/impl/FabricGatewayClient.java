@@ -38,6 +38,12 @@ public class FabricGatewayClient implements FabricService {
     }
 
     @Override
+    public String schoolVerifySkill(String skillId, String reviewerId, String status, String rejectReason) {
+        return submit("VerifySkill", skillId, reviewerId, status,
+                rejectReason != null ? rejectReason : "");
+    }
+
+    @Override
     public String addJobRecord(JobRecord jobRecord) {
         return submit("AddJobRecord", JSON.toJSONString(jobRecord));
     }
@@ -86,23 +92,50 @@ public class FabricGatewayClient implements FabricService {
     }
 
     private String submit(String fn, String... args) {
+        long start = System.currentTimeMillis();
+        log.info("[Fabric] >>> 调用链码: {} | 参数: {}", fn, truncateArgs(args));
         try {
             byte[] result = contract.submitTransaction(fn, args);
             String txId = new String(result, StandardCharsets.UTF_8);
-            log.info("[Fabric] {} 上链成功, txId={}", fn, txId);
+            long elapsed = System.currentTimeMillis() - start;
+            log.info("[Fabric] <<< {} 上链成功 | txId={} | 耗时={}ms", fn, txId, elapsed);
             return txId;
         } catch (ContractException | TimeoutException | InterruptedException e) {
-            log.error("[Fabric] {} 上链失败: {}", fn, e.getMessage());
+            long elapsed = System.currentTimeMillis() - start;
+            log.error("[Fabric] <<< {} 上链失败 | 耗时={}ms | 错误: {}", fn, elapsed, e.getMessage());
             throw new RuntimeException("区块链上链失败: " + e.getMessage());
         }
     }
 
     private byte[] evaluate(String fn, String... args) {
+        long start = System.currentTimeMillis();
+        log.info("[Fabric] >>> 查询链码: {} | 参数: {}", fn, truncateArgs(args));
         try {
-            return contract.evaluateTransaction(fn, args);
+            byte[] result = contract.evaluateTransaction(fn, args);
+            long elapsed = System.currentTimeMillis() - start;
+            log.info("[Fabric] <<< {} 查询成功 | 耗时={}ms | 数据大小={}字节",
+                    fn, elapsed, result != null ? result.length : 0);
+            return result;
         } catch (ContractException e) {
-            log.error("[Fabric] {} 查询失败: {}", fn, e.getMessage());
+            long elapsed = System.currentTimeMillis() - start;
+            log.error("[Fabric] <<< {} 查询失败 | 耗时={}ms | 错误: {}", fn, elapsed, e.getMessage());
             return null;
         }
+    }
+
+    private String truncateArgs(String... args) {
+        if (args == null || args.length == 0) return "[]";
+        StringBuilder sb = new StringBuilder("[");
+        for (int i = 0; i < args.length; i++) {
+            if (i > 0) sb.append(", ");
+            String arg = args[i];
+            if (arg != null && arg.length() > 200) {
+                sb.append(arg.substring(0, 200)).append("...(").append(arg.length()).append("字符)");
+            } else {
+                sb.append(arg);
+            }
+        }
+        sb.append("]");
+        return sb.toString();
     }
 }

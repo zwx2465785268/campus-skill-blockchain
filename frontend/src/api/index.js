@@ -4,15 +4,37 @@ export const login = (data) => request.post('/user/login', data)
 
 export const register = (data) => request.post('/user/register', data)
 
+export const listStudents = () => request.get('/user/students')
+
+export const listTeachers = () => request.get('/user/teachers')
+
+export const assignTeacher = (studentId, teacherId) => request.put('/admin/assign-teacher', null, { params: { studentId, teacherId } })
+
 export const submitSkill = (data) => request.post('/skill/submit', data)
 
 export const verifySkill = (data) => request.post('/skill/verify', data)
+
+export const schoolVerifySkill = (data) => request.post('/skill/school-verify', data)
+
+export const uploadSkillImage = (file) => {
+  const formData = new FormData()
+  formData.append('file', file)
+  return request.post('/skill/upload-image', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' }
+  })
+}
 
 export const mySkills = () => request.get('/skill/my-skills')
 
 export const pendingSkills = () => request.get('/skill/pending')
 
 export const pendingSkillsPage = (page = 1, size = 10) => request.get('/skill/pending/page', { params: { page, size } })
+
+export const pendingSchoolSkills = () => request.get('/skill/school-pending')
+
+export const pendingSchoolSkillsPage = (page = 1, size = 10) => request.get('/skill/school-pending/page', { params: { page, size } })
+
+export const approvedSkillsPage = (page = 1, size = 10) => request.get('/skill/approved/page', { params: { page, size } })
 
 export const allSkillsPage = (page = 1, size = 10) => request.get('/skill/all/page', { params: { page, size } })
 

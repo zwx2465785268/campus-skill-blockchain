@@ -30,6 +30,12 @@ public class MockFabricService implements FabricService {
     }
 
     @Override
+    public String schoolVerifySkill(String skillId, String reviewerId, String status, String rejectReason) {
+        log.info("[MockFabric] 校级审核技能上链: skillId={}, status={}", skillId, status);
+        return "mock-tx-school-verify-" + System.currentTimeMillis();
+    }
+
+    @Override
     public String addJobRecord(JobRecord jobRecord) {
         log.info("[MockFabric] 兼职记录上链: jobId={}, title={}", jobRecord.getJobId(), jobRecord.getJobTitle());
         return "mock-tx-job-" + System.currentTimeMillis();

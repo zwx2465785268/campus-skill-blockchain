@@ -18,6 +18,8 @@ public class User {
 
     private String role;
 
+    private String teacherId;
+
     @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createTime;
 

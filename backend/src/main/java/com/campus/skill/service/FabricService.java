@@ -13,6 +13,8 @@ public interface FabricService {
 
     String verifySkill(String skillId, String teacherId, String status, String rejectReason);
 
+    String schoolVerifySkill(String skillId, String reviewerId, String status, String rejectReason);
+
     String addJobRecord(JobRecord jobRecord);
 
     String evaluateUser(String jobId, int score, String comment);

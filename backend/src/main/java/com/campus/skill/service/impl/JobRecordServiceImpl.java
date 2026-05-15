@@ -7,10 +7,12 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.campus.skill.dto.JobAddDTO;
 import com.campus.skill.dto.JobEvaluateDTO;
 import com.campus.skill.entity.JobRecord;
+import com.campus.skill.entity.User;
 import com.campus.skill.mapper.JobRecordMapper;
 import com.campus.skill.service.CreditService;
 import com.campus.skill.service.FabricService;
 import com.campus.skill.service.JobRecordService;
+import com.campus.skill.service.UserService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,14 +28,21 @@ import java.util.List;
 public class JobRecordServiceImpl extends ServiceImpl<JobRecordMapper, JobRecord> implements JobRecordService {
 
     private final CreditService creditService;
+    private final UserService userService;
 
     @Autowired(required = false)
     private FabricService fabricService;
 
     @Override
     public void addJobRecord(String companyId, JobAddDTO dto) {
+        // 根据学生用户名查出对应的 userId
+        User student = userService.getByUsername(dto.getStudentUsername());
+        if (!"\u5b66\u751f".equals(student.getRole())) {
+            throw new RuntimeException("该用户不是学生：" + dto.getStudentUsername());
+        }
+
         JobRecord record = new JobRecord();
-        record.setUserId(dto.getUserId());
+        record.setUserId(student.getUserId());
         record.setCompanyId(companyId);
         record.setCompany(dto.getCompany());
         record.setJobTitle(dto.getJobTitle());
@@ -45,7 +54,7 @@ public class JobRecordServiceImpl extends ServiceImpl<JobRecordMapper, JobRecord
             try {
                 fabricService.addJobRecord(record);
             } catch (Exception e) {
-                log.warn("Fabric兼职上链失败，已保存到数据库: {}", e.getMessage());
+                log.warn("Fabric岗位上链失败，已保存到数据库: {}", e.getMessage());
             }
         }
     }

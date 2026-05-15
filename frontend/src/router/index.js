@@ -49,6 +49,12 @@ const routes = [
     name: 'AdminDashboard',
     component: () => import('../views/AdminDashboard.vue'),
     meta: { title: '管理员面板', requiresAuth: true, role: '管理员' }
+  },
+  {
+    path: '/school-reviewer',
+    name: 'SchoolReviewerDashboard',
+    component: () => import('../views/SchoolReviewerDashboard.vue'),
+    meta: { title: '校级审核工作台', requiresAuth: true, role: '校级审核员' }
   }
 ]
 

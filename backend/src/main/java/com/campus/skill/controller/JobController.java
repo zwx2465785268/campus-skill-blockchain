@@ -4,14 +4,18 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.campus.skill.dto.JobAddDTO;
 import com.campus.skill.dto.JobEvaluateDTO;
 import com.campus.skill.entity.JobRecord;
+import com.campus.skill.entity.User;
 import com.campus.skill.service.JobRecordService;
+import com.campus.skill.service.UserService;
+import com.campus.skill.vo.JobRecordVO;
 import com.campus.skill.vo.PageResult;
 import com.campus.skill.vo.Result;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/job")
@@ -19,6 +23,29 @@ import java.util.List;
 public class JobController {
 
     private final JobRecordService jobRecordService;
+    private final UserService userService;
+
+    private List<JobRecordVO> toJobVOs(List<JobRecord> jobs) {
+        if (jobs == null || jobs.isEmpty()) return new ArrayList<>();
+        List<String> userIds = jobs.stream().map(JobRecord::getUserId).distinct().collect(Collectors.toList());
+        Map<String, String> usernameMap = userService.listByIds(userIds).stream()
+                .collect(Collectors.toMap(User::getUserId, User::getUsername, (a, b) -> a));
+        return jobs.stream().map(j -> {
+            JobRecordVO vo = JobRecordVO.fromJobRecord(j);
+            vo.setStudentUsername(usernameMap.getOrDefault(j.getUserId(), j.getUserId()));
+            return vo;
+        }).collect(Collectors.toList());
+    }
+
+    private PageResult<JobRecordVO> toJobVOPage(IPage<JobRecord> page) {
+        List<JobRecordVO> vos = toJobVOs(page.getRecords());
+        PageResult<JobRecordVO> result = new PageResult<>();
+        result.setRecords(vos);
+        result.setTotal(page.getTotal());
+        result.setSize(page.getSize());
+        result.setPage(page.getCurrent());
+        return result;
+    }
 
     @PostMapping("/add")
     public Result<String> addJob(Authentication authentication, @RequestBody JobAddDTO dto) {
@@ -43,57 +70,57 @@ public class JobController {
     }
 
     @GetMapping("/my-jobs")
-    public Result<List<JobRecord>> myJobs(Authentication authentication) {
+    public Result<List<JobRecordVO>> myJobs(Authentication authentication) {
         try {
             String userId = (String) authentication.getPrincipal();
             List<JobRecord> jobs = jobRecordService.queryStudentJobs(userId);
-            return Result.success(jobs);
+            return Result.success(toJobVOs(jobs));
         } catch (Exception e) {
             return Result.error(e.getMessage());
         }
     }
 
     @GetMapping("/company-jobs")
-    public Result<List<JobRecord>> companyJobs(Authentication authentication) {
+    public Result<List<JobRecordVO>> companyJobs(Authentication authentication) {
         try {
             String companyId = (String) authentication.getPrincipal();
             List<JobRecord> jobs = jobRecordService.queryCompanyJobs(companyId);
-            return Result.success(jobs);
+            return Result.success(toJobVOs(jobs));
         } catch (Exception e) {
             return Result.error(e.getMessage());
         }
     }
 
     @GetMapping("/company-jobs/page")
-    public Result<PageResult<JobRecord>> companyJobsPage(Authentication authentication,
+    public Result<PageResult<JobRecordVO>> companyJobsPage(Authentication authentication,
                                                           @RequestParam(defaultValue = "1") long page,
                                                           @RequestParam(defaultValue = "10") long size) {
         try {
             String companyId = (String) authentication.getPrincipal();
             IPage<JobRecord> result = jobRecordService.queryCompanyJobsPage(companyId, page, size);
-            return Result.success(PageResult.of(result));
+            return Result.success(toJobVOPage(result));
         } catch (Exception e) {
             return Result.error(e.getMessage());
         }
     }
 
     @GetMapping("/student/{userId}")
-    public Result<List<JobRecord>> studentJobs(@PathVariable String userId) {
+    public Result<List<JobRecordVO>> studentJobs(@PathVariable String userId) {
         try {
             List<JobRecord> jobs = jobRecordService.queryStudentJobs(userId);
-            return Result.success(jobs);
+            return Result.success(toJobVOs(jobs));
         } catch (Exception e) {
             return Result.error(e.getMessage());
         }
     }
 
     @GetMapping("/student/{userId}/page")
-    public Result<PageResult<JobRecord>> studentJobsPage(@PathVariable String userId,
+    public Result<PageResult<JobRecordVO>> studentJobsPage(@PathVariable String userId,
                                                           @RequestParam(defaultValue = "1") long page,
                                                           @RequestParam(defaultValue = "10") long size) {
         try {
             IPage<JobRecord> result = jobRecordService.queryStudentJobsPage(userId, page, size);
-            return Result.success(PageResult.of(result));
+            return Result.success(toJobVOPage(result));
         } catch (Exception e) {
             return Result.error(e.getMessage());
         }

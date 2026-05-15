@@ -1,4 +1,5 @@
 # Node
+node_modules/
 frontend/node_modules/
 frontend/dist/
 
@@ -14,6 +15,17 @@ backend/wallet/
 # Chaincode vendor
 chaincode/vendor/
 chaincode/campus-skill.tar.gz
+
+# Runtime output
+backend/logs/
+backend/uploads/
+
+# Generated presentation/document artifacts
+*.pptx
+*.docx
+~$*.docx
+template_submit.docx
+submit_new_check.docx
 
 # IDE
 .idea/

@@ -26,7 +26,7 @@ public class DataInitializer implements CommandLineRunner {
         String correctHash = encoder.encode(REAL_PASSWORD);
 
         LambdaQueryWrapper<User> wrapper = new LambdaQueryWrapper<>();
-        wrapper.in(User::getUserId, "1", "2", "3", "4");
+        wrapper.in(User::getUserId, "1");
         List<User> users = userMapper.selectList(wrapper);
 
         for (User user : users) {

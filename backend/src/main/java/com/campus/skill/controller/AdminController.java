@@ -14,10 +14,12 @@ import com.campus.skill.service.SkillService;
 import com.campus.skill.service.UserService;
 import com.campus.skill.vo.PageResult;
 import com.campus.skill.vo.Result;
+import com.campus.skill.vo.UserVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/admin")
@@ -98,26 +100,46 @@ public class AdminController {
     }
 
     @GetMapping("/users")
-    public Result<List<User>> listUsers() {
+    public Result<List<UserVO>> listUsers() {
         try {
             List<User> users = userService.list();
-            users.forEach(u -> u.setPassword(null));
-            return Result.success(users);
+            return Result.success(toUserVOs(users));
         } catch (Exception e) {
             return Result.error(e.getMessage());
         }
     }
 
     @GetMapping("/users/page")
-    public Result<PageResult<User>> listUsersPage(@RequestParam(defaultValue = "1") long page,
+    public Result<PageResult<UserVO>> listUsersPage(@RequestParam(defaultValue = "1") long page,
                                                    @RequestParam(defaultValue = "10") long size) {
         try {
             IPage<User> result = userService.page(new Page<>(page, size));
-            result.getRecords().forEach(u -> u.setPassword(null));
-            return Result.success(PageResult.of(result));
+            PageResult<UserVO> voResult = new PageResult<>();
+            voResult.setRecords(toUserVOs(result.getRecords()));
+            voResult.setTotal(result.getTotal());
+            voResult.setSize(result.getSize());
+            voResult.setPage(result.getCurrent());
+            return Result.success(voResult);
         } catch (Exception e) {
             return Result.error(e.getMessage());
         }
+    }
+
+    private List<UserVO> toUserVOs(List<User> users) {
+        if (users == null || users.isEmpty()) return new ArrayList<>();
+        List<String> teacherIds = users.stream().map(User::getTeacherId).filter(Objects::nonNull).distinct().collect(Collectors.toList());
+        final Map<String, String> teacherNameMap;
+        if (!teacherIds.isEmpty()) {
+            teacherNameMap = userService.listByIds(teacherIds).stream()
+                    .collect(Collectors.toMap(User::getUserId, User::getUsername, (a, b) -> a));
+        } else {
+            teacherNameMap = new HashMap<>();
+        }
+        return users.stream().map(u -> {
+            UserVO vo = UserVO.fromUser(u);
+            vo.setTeacherUsername(teacherNameMap.getOrDefault(u.getTeacherId(), null));
+            return vo;
+        }).collect(Collectors.toList());
     }
 
     @DeleteMapping("/user/{userId}")
@@ -125,6 +147,16 @@ public class AdminController {
         try {
             userService.removeById(userId);
             return Result.success("删除成功");
+        } catch (Exception e) {
+            return Result.error(e.getMessage());
+        }
+    }
+
+    @PutMapping("/assign-teacher")
+    public Result<String> assignTeacher(@RequestParam String studentId, @RequestParam String teacherId) {
+        try {
+            userService.assignTeacher(studentId, teacherId);
+            return Result.success("分配教师成功");
         } catch (Exception e) {
             return Result.error(e.getMessage());
         }

@@ -5,8 +5,11 @@ import com.campus.skill.dto.RegisterDTO;
 import com.campus.skill.service.UserService;
 import com.campus.skill.vo.LoginVO;
 import com.campus.skill.vo.Result;
+import com.campus.skill.vo.UserVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/user")
@@ -30,6 +33,28 @@ public class UserController {
         try {
             userService.register(registerDTO);
             return Result.success("注册成功");
+        } catch (Exception e) {
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
+     * 获取所有学生列表，供企业发布兼职时搜索选择学生用户名
+     * 返回 userId + username，不含密码等敏感信息
+     */
+    @GetMapping("/students")
+    public Result<List<UserVO>> listStudents() {
+        try {
+            return Result.success(userService.listStudents());
+        } catch (Exception e) {
+            return Result.error(e.getMessage());
+        }
+    }
+
+    @GetMapping("/teachers")
+    public Result<List<UserVO>> listTeachers() {
+        try {
+            return Result.success(userService.listTeachers());
         } catch (Exception e) {
             return Result.error(e.getMessage());
         }
